@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Démosphère | Carte Constituante</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  >
+
+  <style>
+    :root {
+      --blue: #003b79;
+      --blue-light: #075eaa;
+      --yellow: #e9b300;
+      --background: #f4f6f8;
+      --text: #183153;
+      --border: #d4dce5;
+      --danger: #b42318;
+      --success: #19733a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: var(--text);
+      background: var(--background);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      padding: 18px 25px;
+      background: white;
+      border-bottom: 4px solid var(--yellow);
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--blue);
+      font-size: 24px;
+    }
+
+    nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .button {
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 5px;
+      background: var(--blue);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .button:hover {
+      background: var(--blue-light);
+    }
+
+    .button.secondary {
+      background: #667085;
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    .profile-menu {
+      position: relative;
+    }
+
+    .profile-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      z-index: 6000;
+      display: none;
+      min-width: 190px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: white;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .profile-menu:hover .profile-dropdown,
+    .profile-menu:focus-within .profile-dropdown {
+      display: block;
+    }
+
+    .profile-dropdown button {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      border: 0;
+      border-radius: 4px;
+      background: white;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .profile-dropdown button:hover,
+    .profile-dropdown button:focus {
+      background: #eaf1f8;
+    }
+
+    .page {
+      display: flex;
+      height: calc(100vh - 78px);
+      min-height: 500px;
+    }
+
+    aside {
+      width: 330px;
+      flex: 0 0 330px;
+      padding: 20px;
+      overflow-y: auto;
+      background: white;
+      border-right: 1px solid var(--border);
+    }
+
+    aside h2,
+    aside h3 {
+      color: var(--blue);
+    }
+
+    aside h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    aside h3 {
+      margin-top: 25px;
+      font-size: 15px;
+    }
+
+    #approvedCount {
+      margin: 0 0 15px;
+      padding: 10px;
+      border-radius: 5px;
+      background: #eaf1f8;
+      color: var(--blue);
+      font-weight: bold;
+    }
+
+    .search,
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #b6c2cf;
+      border-radius: 5px;
+      font-size: 15px;
+    }
+
+    .field textarea {
+      min-height: 150px;
+      resize: vertical;
+    }
+
+    .filter,
+    .checkbox {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .filter {
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf0f4;
+    }
+
+    .filter input,
+    .checkbox input {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 17px;
+      cursor: pointer;
+    }
+
+    .filter span {
+      font-size: 20px;
+    }
+
+    #map {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .modal {
+      position: fixed;
+      z-index: 5000;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: rgba(5, 23, 45, 0.65);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .modal-box {
+      position: relative;
+      width: min(650px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+      border-radius: 10px;
+      background: white;
+    }
+
+    .modal-box h2,
+    .modal-box h3 {
+      color: var(--blue);
+    }
+
+    .close {
+      position: absolute;
+      top: 8px;
+      right: 15px;
+      border: 0;
+      background: transparent;
+      color: var(--blue);
+      font-size: 30px;
+      cursor: pointer;
+    }
+
+    .field {
+      margin-top: 15px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .field select:disabled {
+      color: #7d8ba0;
+      background: #eef2f6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .actions .button {
+      flex: 1;
+    }
+
+    .message {
+      min-height: 22px;
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .marker-count {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 40px;
+      height: 40px;
+      border: 3px solid white;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      color: white;
+      font-weight: bold;
+    }
+
+    .participant-link {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      padding: 7px 9px;
+      border: 1px solid #d4dce5;
+      border-radius: 4px;
+      background: #f4f8fc;
+      color: var(--blue);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .participant-link:hover {
+      background: #e7f0f9;
+    }
+
+    .participant-type,
+    .profile-type,
+    .profile-location {
+      color: #52667d;
+    }
+
+    .participant-type {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+    }
+
+    .profile-location {
+      margin: 5px 0 20px;
+      font-weight: bold;
+    }
+
+    .profile-activity {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 10px 0;
+      line-height: 1.4;
+    }
+
+    .profile-emoji {
+      width: 28px;
+      flex-shrink: 0;
+      font-size: 20px;
+    }
+
+    .contact-note {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 5px;
+      background: #fff8d8;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    @media screen and (max-width: 750px) {
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 15px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      .page {
+        display: block;
+        height: auto;
+        min-height: 0;
+      }
+
+      aside {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      #map {
+        width: 100%;
+        height: 55vh;
+        min-height: 350px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Démosphère | Carte Constituante</h1>
+
+    <nav>
+      <button class="button" id="mapButton" type="button">La carte</button>
+      <button class="button" id="registerButton" type="button">S'inscrire</button>
+
+      <div class="profile-menu hidden" id="profileMenu">
+        <button
+          class="button"
+          id="profileMenuButton"
+          type="button"
+          aria-haspopup="true"
+          aria-expanded="false"
+        >
+          Profil
+        </button>
+
+        <div class="profile-dropdown">
+          <button id="editProfileButton" type="button">Modifier ma fiche</button>
+          <button id="logoutButton" type="button">Déconnexion</button>
+        </div>
+      </div>
+
+      <button class="button" id="loginButton" type="button">Se connecter</button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <aside>
+      <h2>Rechercher des participants</h2>
+
+      <p id="approvedCount" aria-live="polite">
+        Participants approuvés : …
+      </p>
+
+      <input
+        class="search"
+        id="searchInput"
+        type="search"
+        placeholder="Commune ou code postal"
+      >
+
+      <h3>JE SUIS PRÊT·E À</h3>
+
+      <label class="filter"><span>✊</span><input type="checkbox" data-filter="action">Participer à une action</label>
+      <label class="filter"><span>🤝</span><input type="checkbox" data-filter="rencontre">Rencontrer des citoyens</label>
+      <label class="filter"><span>👥</span><input type="checkbox" data-filter="groupe">Développer un groupe</label>
+      <label class="filter"><span>🏠</span><input type="checkbox" data-filter="lieu">Proposer un lieu de réunion</label>
+      <label class="filter"><span>🛠️</span><input type="checkbox" data-filter="savoir">Partager mes savoir-faire</label>
+
+      <h3>ATELIERS CONSTITUANTS</h3>
+
+      <label class="filter"><span>🙋</span><input type="checkbox" data-filter="volontaire">Être volontaire pour un atelier</label>
+      <label class="filter"><span>🏛️</span><input type="checkbox" data-filter="atelier_local">Organiser un atelier local</label>
+      <label class="filter"><span>💻</span><input type="checkbox" data-filter="atelier_ligne">Participer à un atelier en ligne</label>
+    </aside>
+
+    <div id="map"></div>
+  </main>
+
+  <section id="registerModal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" data-close="registerModal" type="button">×</button>
+
+      <h2>Créer ma fiche</h2>
+
+      <form id="registerForm">
+        <div class="field">
+          <label for="displayName">Prénom ou nom du collectif *</label>
+          <input id="displayName" required maxlength="80" type="text">
+        </div>
+
+        <label class="checkbox">
+          <input id="isCollective" type="checkbox">
+          Je représente un collectif citoyen
+        </label>
+
+        <div class="field">
+          <label for="email">Adresse e-mail *</label>
+          <input id="email" required type="email" autocomplete="email">
+        </div>
+
+        <div class="field">
+          <label for="password">Mot de passe *</label>
+          <input
+            id="password"
+            required
+            minlength="8"
+            type="password"
+            autocomplete="new-password"
+          >
+        </div>
+
+        <div class="field">
+          <label for="confirmPassword">Confirmer le mot de passe *</label>
+          <input
+            id="confirmPassword"
+            required
+            minlength="8"
+            type="password"
+            autocomplete="new-password"
+          >
+        </div>
+
+        <label class="checkbox">
+          <input id="showPasswords" type="checkbox">
+          Afficher les mots de passe
+        </label>
+
+        <div class="field">
+          <label for="postalCode">Code postal *</label>
+          <input
+            id="postalCode"
+            required
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="Ex. 6150"
+          >
+        </div>
+
+        <div class="field">
+          <label for="communeSelect">Commune *</label>
+          <select id="communeSelect" required disabled>
+            <option value="">Saisis d'abord un code postal</option>
+          </select>
+        </div>
+
+        <h3>JE SUIS PRÊT·E À</h3>
+
+        <label class="checkbox"><input id="action" type="checkbox">Participer à une action</label>
+        <label class="checkbox"><input id="rencontre" type="checkbox">Rencontrer des citoyens</label>
+        <label class="checkbox"><input id="groupe" type="checkbox">Développer un groupe</label>
+        <label class="checkbox"><input id="lieu" type="checkbox">Proposer un lieu de réunion</label>
+        <label class="checkbox"><input id="savoir" type="checkbox">Partager mes savoir-faire</label>
+
+        <h3>ATELIERS CONSTITUANTS</h3>
+
+        <label class="checkbox"><input id="volontaire" type="checkbox">Être volontaire pour un atelier</label>
+        <label class="checkbox"><input id="atelierLocal" type="checkbox">Organiser un atelier local</label>
+        <label class="checkbox"><input id="atelierLigne" type="checkbox">Participer à un atelier en ligne</label>
+
+        <label class="checkbox">
+          <input id="allowContact" type="checkbox" checked>
+          J'accepte d'être contacté·e par e-mail via Démosphère
+        </label>
+
+        <div class="actions">
+          <button class="button" type="submit">Envoyer mon inscription</button>
+          <button class="button secondary" data-close="registerModal" type="button">Annuler</button>
+        </div>
+
+        <p class="message" id="registerMessage" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="loginModal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" data-close="loginModal" type="button">×</button>
+
+      <h2>Se connecter</h2>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Adresse e-mail *</label>
+          <input id="loginEmail" required type="email" autocomplete="email">
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Mot de passe *</label>
+          <input
+            id="loginPassword"
+            required
+            type="password"
+            autocomplete="current-password"
+          >
+        </div>
+
+        <div class="actions">
+          <button class="button" type="submit">Se connecter</button>
+        </div>
+
+        <p class="message" id="loginMessage" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="profileModal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" data-close="profileModal" type="button">×</button>
+      <div id="profileContent"></div>
+    </div>
+  </section>
+
+  <section id="contactModal" class="modal hidden">
+    <div class="modal-box">
+      <button class="close" data-close="contactModal" type="button">×</button>
+
+      <h2 id="contactTitle">Contacter un membre</h2>
+
+      <form id="contactForm">
+        <div class="field">
+          <label for="contactMessage">Votre message *</label>
+
+          <textarea
+            id="contactMessage"
+            required
+            minlength="1"
+            maxlength="5000"
+            rows="7"
+            placeholder="Écrivez votre message ici…"
+          ></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="button" id="sendContactButton" type="submit">
+            Envoyer le message
+          </button>
+
+          <button class="button secondary" data-close="contactModal" type="button">
+            Annuler
+          </button>
+        </div>
+
+        <p class="message" id="contactMessageStatus" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    const SUPABASE_URL = "https://lkaxycyswzkmqxqwkfpc.supabase.co";
+
+    const SUPABASE_ANON_KEY =
+      "sb_publishable_pEyAFlytssVCRX3y-DvHNw_3QX5E39Z";
+
+    const REDIRECT_URL =
+      "https://kratosphere-coder.github.io/carte-constituante/";
+
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+
+    const map = L.map("map").setView([50.65, 4.65], 8);
+
+    L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }
+    ).addTo(map);
+
+    const markerLayer = L.layerGroup().addTo(map);
+
+    const registerModal = document.getElementById("registerModal");
+    const loginModal = document.getElementById("loginModal");
+    const profileModal = document.getElementById("profileModal");
+    const contactModal = document.getElementById("contactModal");
+
+    const postalCodeInput = document.getElementById("postalCode");
+    const communeSelect = document.getElementById("communeSelect");
+    const registerForm = document.getElementById("registerForm");
+    const loginForm = document.getElementById("loginForm");
+    const contactForm = document.getElementById("contactForm");
+
+    const passwordInput = document.getElementById("password");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+    const showPasswordsCheckbox = document.getElementById("showPasswords");
+
+    const registerMessage = document.getElementById("registerMessage");
+    const loginMessage = document.getElementById("loginMessage");
+    const contactMessageStatus = document.getElementById("contactMessageStatus");
+
+    const searchInput = document.getElementById("searchInput");
+    const profileContent = document.getElementById("profileContent");
+    const approvedCount = document.getElementById("approvedCount");
+
+    const contactTitle = document.getElementById("contactTitle");
+    const contactMessageInput = document.getElementById("contactMessage");
+    const sendContactButton = document.getElementById("sendContactButton");
+
+    const loginButton = document.getElementById("loginButton");
+    const profileMenu = document.getElementById("profileMenu");
+    const profileMenuButton = document.getElementById("profileMenuButton");
+
+    let profiles = [];
+    let communesById = new Map();
+    let currentUser = null;
+    let currentUserProfile = null;
+    let selectedRecipientProfile = null;
+
+    const activities = [
+      { key: "action", emoji: "✊", text: "Participer à une action" },
+      { key: "rencontre", emoji: "🤝", text: "Rencontrer des citoyens" },
+      { key: "groupe", emoji: "👥", text: "Développer un groupe" },
+      { key: "lieu", emoji: "🏠", text: "Proposer un lieu de réunion" },
+      { key: "savoir", emoji: "🛠️", text: "Partager mes savoir-faire" },
+      { key: "volontaire", emoji: "🙋", text: "Être volontaire pour un atelier" },
+      { key: "atelier_local", emoji: "🏛️", text: "Organiser un atelier local" },
+      { key: "atelier_ligne", emoji: "💻", text: "Participer à un atelier en ligne" }
+    ];
+
+    function showMessage(element, text, color) {
+      element.textContent = text;
+      element.style.color = color;
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function checked(id) {
+      return document.getElementById(id).checked;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function resetCommuneSelect(text) {
+      communeSelect.disabled = true;
+      communeSelect.innerHTML =
+        `<option value="">${escapeHtml(text)}</option>`;
+    }
+
+    showPasswordsCheckbox.addEventListener("change", () => {
+      const inputType = showPasswordsCheckbox.checked
+        ? "text"
+        : "password";
+
+      passwordInput.type = inputType;
+      confirmPasswordInput.type = inputType;
+    });
+
+    async function findCommunesByPostalCode() {
+      const postalCode = postalCodeInput.value.trim();
+
+      if (!/^\d{4}$/.test(postalCode)) {
+        resetCommuneSelect("Saisis un code postal à quatre chiffres");
+        return;
+      }
+
+      communeSelect.disabled = true;
+      communeSelect.innerHTML =
+        `<option value="">Recherche des communes…</option>`;
+
+      const { data, error } = await supabaseClient
+        .from("communes")
+        .select("id, name, postal_code")
+        .eq("postal_code", postalCode)
+        .order("name", { ascending: true });
+
+      if (error) {
+        resetCommuneSelect("Impossible de charger les communes");
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        resetCommuneSelect("Aucune commune trouvée pour ce code postal");
+        return;
+      }
+
+      communeSelect.disabled = false;
+
+      communeSelect.innerHTML = `
+        <option value="">Choisis ta commune</option>
+        ${data.map((commune) => `
+          <option value="${escapeHtml(commune.id)}">
+            ${escapeHtml(commune.name)}
+          </option>
+        `).join("")}
+      `;
+
+      if (data.length === 1) {
+        communeSelect.value = String(data[0].id);
+      }
+    }
+
+    function updateAuthInterface() {
+      const isLoggedIn = Boolean(currentUser);
+
+      loginButton.classList.toggle("hidden", isLoggedIn);
+      profileMenu.classList.toggle("hidden", !isLoggedIn);
+
+      profileMenuButton.setAttribute("aria-expanded", "false");
+    }
+
+    async function loadCurrentUser() {
+      const { data, error } = await supabaseClient.auth.getUser();
+
+      if (error) {
+        currentUser = null;
+        currentUserProfile = null;
+        updateAuthInterface();
+        return;
+      }
+
+      currentUser = data.user || null;
+      currentUserProfile = null;
+
+      if (currentUser) {
+        const { data: profile } = await supabaseClient
+          .from("profiles")
+          .select("id, status")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+
+        currentUserProfile = profile || null;
+      }
+
+      updateAuthInterface();
+    }
+
+    async function loadProfiles() {
+      approvedCount.textContent = "Participants approuvés : …";
+
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select(`
+          id,
+          display_name,
+          is_collective,
+          commune_id,
+          action,
+          rencontre,
+          groupe,
+          lieu,
+          savoir,
+          volontaire,
+          atelier_local,
+          atelier_ligne,
+          allow_contact
+        `)
+        .eq("status", "approved");
+
+      if (error) {
+        approvedCount.textContent =
+          "Participants approuvés : indisponible";
+        return;
+      }
+
+      profiles = data || [];
+
+      approvedCount.textContent =
+        `Participants approuvés : ${profiles.length}`;
+
+      const communeIds = [
+        ...new Set(profiles.map((profile) => profile.commune_id))
+      ];
+
+      if (communeIds.length === 0) {
+        communesById = new Map();
+        renderMarkers();
+        return;
+      }
+
+      const { data: communes } = await supabaseClient
+        .from("communes")
+        .select("id, name, postal_code, latitude, longitude")
+        .in("id", communeIds);
+
+      communesById = new Map(
+        (communes || []).map((commune) => [
+          String(commune.id),
+          commune
+        ])
+      );
+
+      renderMarkers();
+    }
+
+    function selectedFilters() {
+      return Array.from(
+        document.querySelectorAll("[data-filter]:checked")
+      ).map((item) => item.dataset.filter);
+    }
+
+    function renderMarkers() {
+      markerLayer.clearLayers();
+
+      const filters = selectedFilters();
+      const query = searchInput.value.trim().toLocaleLowerCase("fr-BE");
+      const groups = new Map();
+
+      profiles.forEach((profile) => {
+        const commune = communesById.get(String(profile.commune_id));
+
+        if (!commune) {
+          return;
+        }
+
+        const matchesFilters = filters.every(
+          (filter) => profile[filter] === true
+        );
+
+        const matchesSearch =
+          commune.name.toLocaleLowerCase("fr-BE").includes(query) ||
+          String(commune.postal_code).includes(query);
+
+        if (!matchesFilters || !matchesSearch) {
+          return;
+        }
+
+        const communeId = String(commune.id);
+
+        if (!groups.has(communeId)) {
+          groups.set(communeId, {
+            commune,
+            profiles: []
+          });
+        }
+
+        groups.get(communeId).profiles.push(profile);
+      });
+
+      groups.forEach(({ commune, profiles: participants }) => {
+        const participantButtons = participants.map((profile) => {
+          const type = profile.is_collective
+            ? "Collectif citoyen"
+            : "Citoyen·ne";
+
+          return `
+            <button
+              type="button"
+              class="participant-link"
+              data-profile-id="${escapeHtml(profile.id)}"
+            >
+              ${escapeHtml(profile.display_name)}
+              <span class="participant-type">${type}</span>
+            </button>
+          `;
+        }).join("");
+
+        const popupHtml = `
+          <strong>${escapeHtml(commune.name)}</strong><br>
+          Code postal : ${escapeHtml(commune.postal_code)}<br><br>
+          <strong>
+            ${participants.length}
+            participant${participants.length === 1 ? "" : "s"}
+          </strong>
+          <div>${participantButtons}</div>
+        `;
+
+        const marker = L.marker(
+          [Number(commune.latitude), Number(commune.longitude)],
+          {
+            icon: L.divIcon({
+              className: "",
+              html: `<div class="marker-count">${participants.length}</div>`,
+              iconSize: [40, 40],
+              iconAnchor: [20, 20]
+            })
+          }
+        );
+
+        marker.bindPopup(popupHtml);
+        marker.addTo(markerLayer);
+      });
+    }
+
+    function showProfile(profile) {
+      const commune = communesById.get(String(profile.commune_id));
+
+      const location = commune
+        ? `${commune.name} — ${commune.postal_code}`
+        : "Localisation indisponible";
+
+      const type = profile.is_collective
+        ? "Collectif citoyen"
+        : "Citoyen·ne";
+
+      const selectedActivities = activities.filter(
+        (activity) => profile[activity.key] === true
+      );
+
+      const activitiesHtml = selectedActivities.length
+        ? selectedActivities.map((activity) => `
+            <div class="profile-activity">
+              <span class="profile-emoji">${activity.emoji}</span>
+              <span>${escapeHtml(activity.text)}</span>
+            </div>
+          `).join("")
+        : "<p>Aucune disponibilité renseignée.</p>";
+
+      let contactText = "";
+      let contactDisabled = true;
+      let isOwnProfile = false;
+
+      if (currentUser && currentUser.id === profile.id) {
+        isOwnProfile = true;
+        contactText = "Ceci est votre fiche.";
+      } else if (!currentUser) {
+        contactText = "Connectez-vous pour contacter cette personne.";
+      } else if (
+        !currentUserProfile ||
+        currentUserProfile.status !== "approved"
+      ) {
+        contactText =
+          "Votre inscription doit être validée pour contacter cette personne.";
+      } else if (profile.allow_contact === false) {
+        contactText =
+          "Cette personne n'accepte pas les demandes de contact actuellement.";
+      } else {
+        contactDisabled = false;
+        contactText =
+          "Votre message sera envoyé par e-mail sans afficher les adresses.";
+      }
+
+      profileContent.innerHTML = `
+        <h2>${escapeHtml(profile.display_name)}</h2>
+        <div class="profile-type">${escapeHtml(type)}</div>
+        <div class="profile-location">${escapeHtml(location)}</div>
+
+        <h3>Disponibilités</h3>
+
+        ${activitiesHtml}
+
+        ${
+          isOwnProfile
+            ? `<p class="contact-note">${escapeHtml(contactText)}</p>`
+            : `
+              <div class="actions">
+                <button
+                  class="button"
+                  id="contactButton"
+                  type="button"
+                  ${contactDisabled ? "disabled" : ""}
+                >
+                  Contactez-moi
+                </button>
+              </div>
+
+              <p class="contact-note">${escapeHtml(contactText)}</p>
+            `
+        }
+      `;
+
+      const contactButton = document.getElementById("contactButton");
+
+      if (contactButton && !contactDisabled) {
+        contactButton.addEventListener("click", () => {
+          selectedRecipientProfile = profile;
+
+          contactTitle.textContent =
+            `Écrire à ${profile.display_name}`;
+
+          contactMessageInput.value = "";
+          showMessage(contactMessageStatus, "", "");
+
+          openModal("contactModal");
+
+          setTimeout(() => {
+            contactMessageInput.focus();
+          }, 100);
+        });
+      }
+
+      openModal("profileModal");
+    }
+
+    document.addEventListener("click", (event) => {
+      const profileButton = event.target.closest("[data-profile-id]");
+
+      if (!profileButton) {
+        return;
+      }
+
+      const profile = profiles.find(
+        (item) => String(item.id) === profileButton.dataset.profileId
+      );
+
+      if (profile) {
+        showProfile(profile);
+      }
+    });
+
+    document.getElementById("registerButton").addEventListener("click", () => {
+      showMessage(registerMessage, "", "");
+      openModal("registerModal");
+    });
+
+    loginButton.addEventListener("click", () => {
+      showMessage(loginMessage, "", "");
+      openModal("loginModal");
+    });
+
+    profileMenuButton.addEventListener("click", () => {
+      const isExpanded =
+        profileMenuButton.getAttribute("aria-expanded") === "true";
+
+      profileMenuButton.setAttribute("aria-expanded", String(!isExpanded));
+    });
+
+    document.getElementById("editProfileButton").addEventListener("click", () => {
+      if (!currentUser) {
+        return;
+      }
+
+      const ownProfile = profiles.find(
+        (profile) => String(profile.id) === String(currentUser.id)
+      );
+
+      if (ownProfile) {
+        showProfile(ownProfile);
+      } else {
+        alert("Votre fiche n'est pas disponible dans la carte pour le moment.");
+      }
+
+      profileMenuButton.setAttribute("aria-expanded", "false");
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      const { error } = await supabaseClient.auth.signOut();
+
+      if (error) {
+        alert("La déconnexion a échoué. Veuillez réessayer.");
+        return;
+      }
+
+      currentUser = null;
+      currentUserProfile = null;
+      updateAuthInterface();
+    });
+
+    document.getElementById("mapButton").addEventListener("click", () => {
+      document.getElementById("map").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+
+      refreshMapSize();
+    });
+
+    document.querySelectorAll("[data-close]").forEach((button) => {
+      button.addEventListener("click", () => {
+        closeModal(button.dataset.close);
+      });
+    });
+
+    [
+      registerModal,
+      loginModal,
+      profileModal,
+      contactModal
+    ].forEach((modal) => {
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) {
+          modal.classList.add("hidden");
+        }
+      });
+    });
+
+    postalCodeInput.addEventListener("input", findCommunesByPostalCode);
+    searchInput.addEventListener("input", renderMarkers);
+
+    document.querySelectorAll("[data-filter]").forEach((filter) => {
+      filter.addEventListener("change", renderMarkers);
+    });
+
+    registerForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (passwordInput.value !== confirmPasswordInput.value) {
+        showMessage(
+          registerMessage,
+          "Les deux mots de passe ne correspondent pas.",
+          "var(--danger)"
+        );
+
+        confirmPasswordInput.focus();
+        return;
+      }
+
+      const communeId = communeSelect.value;
+
+      if (!communeId) {
+        showMessage(
+          registerMessage,
+          "Veuillez choisir une commune dans la liste.",
+          "var(--danger)"
+        );
+        return;
+      }
+
+      showMessage(
+        registerMessage,
+        "Envoi de votre inscription…",
+        "var(--blue)"
+      );
+
+      const { error } = await supabaseClient.auth.signUp({
+        email: document.getElementById("email").value.trim(),
+        password: passwordInput.value,
+        options: {
+          emailRedirectTo: REDIRECT_URL,
+          data: {
+            display_name: document.getElementById("displayName").value.trim(),
+            is_collective: checked("isCollective"),
+            commune_id: Number(communeId),
+            action: checked("action"),
+            rencontre: checked("rencontre"),
+            groupe: checked("groupe"),
+            lieu: checked("lieu"),
+            savoir: checked("savoir"),
+            volontaire: checked("volontaire"),
+            atelier_local: checked("atelierLocal"),
+            atelier_ligne: checked("atelierLigne"),
+            allow_contact: checked("allowContact")
+          }
+        }
+      });
+
+      if (error) {
+        showMessage(
+          registerMessage,
+          error.message,
+          "var(--danger)"
+        );
+        return;
+      }
+
+      registerForm.reset();
+      resetCommuneSelect("Saisis d'abord un code postal");
+
+      passwordInput.type = "password";
+      confirmPasswordInput.type = "password";
+
+      showMessage(
+        registerMessage,
+        "Inscription enregistrée. Vérifiez votre boîte e-mail et cliquez sur le lien de confirmation. Un administrateur devra ensuite valider votre profil.",
+        "var(--success)"
+      );
+    });
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      showMessage(loginMessage, "Connexion en cours…", "var(--blue)");
+
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email: document.getElementById("loginEmail").value.trim(),
+        password: document.getElementById("loginPassword").value
+      });
+
+      if (error) {
+        showMessage(loginMessage, error.message, "var(--danger)");
+        return;
+      }
+
+      await loadCurrentUser();
+
+      showMessage(loginMessage, "Connexion réussie.", "var(--success)");
+
+      setTimeout(() => {
+        closeModal("loginModal");
+      }, 700);
+    });
+
+    contactForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      if (!selectedRecipientProfile) {
+        showMessage(
+          contactMessageStatus,
+          "Choisissez d'abord un destinataire.",
+          "var(--danger)"
+        );
+        return;
+      }
+
+      const messageText = contactMessageInput.value.trim();
+
+      if (!messageText || messageText.length > 5000) {
+        showMessage(
+          contactMessageStatus,
+          "Le message doit contenir entre 1 et 5000 caractères.",
+          "var(--danger)"
+        );
+        return;
+      }
+
+      sendContactButton.disabled = true;
+
+      showMessage(
+        contactMessageStatus,
+        "Envoi du message…",
+        "var(--blue)"
+      );
+
+      try {
+        const { data, error } = await supabaseClient.functions.invoke(
+          "contact-member",
+          {
+            body: {
+              recipientProfileId: selectedRecipientProfile.id,
+              message: messageText
+            }
+          }
+        );
+
+        if (error) {
+          console.error("Erreur fonction contact :", error);
+
+          showMessage(
+            contactMessageStatus,
+            "L'envoi a échoué. Vérifiez votre connexion et réessayez.",
+            "var(--danger)"
+          );
+
+          return;
+        }
+
+        if (data?.error) {
+          showMessage(
+            contactMessageStatus,
+            data.error,
+            "var(--danger)"
+          );
+
+          return;
+        }
+
+        showMessage(
+          contactMessageStatus,
+          "Message envoyé.",
+          "var(--success)"
+        );
+
+        contactForm.reset();
+
+        setTimeout(() => {
+          closeModal("contactModal");
+          closeModal("profileModal");
+        }, 1200);
+      } catch (error) {
+        console.error("Erreur inattendue :", error);
+
+        showMessage(
+          contactMessageStatus,
+          "Impossible d'envoyer le message pour le moment.",
+          "var(--danger)"
+        );
+      } finally {
+        sendContactButton.disabled = false;
+      }
+    });
+
+    supabaseClient.auth.onAuthStateChange(async () => {
+      await loadCurrentUser();
+    });
+
+    function refreshMapSize() {
+      setTimeout(() => {
+        map.invalidateSize(true);
+      }, 300);
+    }
+
+    window.addEventListener("load", refreshMapSize);
+    window.addEventListener("resize", refreshMapSize);
+    window.addEventListener("orientationchange", refreshMapSize);
+
+    async function initialize() {
+      await loadCurrentUser();
+      await loadProfiles();
+      refreshMapSize();
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
