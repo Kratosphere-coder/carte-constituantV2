@@ -1244,7 +1244,7 @@
   const { data, error } = await supabaseClient
     .from("communes")
     .select("id, name")
-    .eq("postal_code", codePostal)
+   .eq("postal_code", Number(codePostal))
     .order("name", { ascending: true });
 
   if (error || !data || data.length === 0) {
