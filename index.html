@@ -1218,6 +1218,55 @@
 
       profileMenuButton.setAttribute("aria-expanded", String(!isExpanded));
     });
+    document.addEventListener("input", async (event) => {
+  if (event.target.id !== "editPostalCode") {
+    return;
+  }
+
+  const codePostal = event.target.value.trim();
+  const communeSelect = document.getElementById("editCommuneSelect");
+
+  if (!communeSelect) {
+    return;
+  }
+
+  if (!/^\d{4}$/.test(codePostal)) {
+    communeSelect.disabled = true;
+    communeSelect.innerHTML =
+      `<option value="">Saisis un code postal à 4 chiffres</option>`;
+    return;
+  }
+
+  communeSelect.disabled = true;
+  communeSelect.innerHTML =
+    `<option value="">Recherche des communes…</option>`;
+
+  const { data, error } = await supabaseClient
+    .from("communes")
+    .select("id, name")
+    .eq("postal_code", codePostal)
+    .order("name", { ascending: true });
+
+  if (error || !data || data.length === 0) {
+    communeSelect.innerHTML =
+      `<option value="">Aucune commune trouvée</option>`;
+    return;
+  }
+
+  communeSelect.disabled = false;
+  communeSelect.innerHTML = `
+    <option value="">Choisis ta commune</option>
+    ${data.map((commune) => `
+      <option value="${escapeHtml(commune.id)}">
+        ${escapeHtml(commune.name)}
+      </option>
+    `).join("")}
+  `;
+
+  if (data.length === 1) {
+    communeSelect.value = String(data[0].id);
+  }
+});
 
  document.getElementById("editProfileButton").addEventListener("click", () => {
   profileMenuButton.setAttribute("aria-expanded", "false");
